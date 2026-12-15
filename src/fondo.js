@@ -179,7 +179,8 @@ function titulos() {
 function portadaEscena() {
   if (reducir) return;
   gsap.from('.portada .etiqueta-maquina, .portada__titulo, .portada__foto, .contador, .portada__bajar', {
-    y: 34, opacity: 0, duration: 1, stagger: 0.14, ease: 'power3.out', delay: 0.25, clearProps: 'opacity',
+    // sin fundido: la portada tiene que verse aunque el móvil no llegue a animar nada
+    y: 34, duration: 1, stagger: 0.14, ease: 'power3.out', delay: 0.25,
   });
 }
 
