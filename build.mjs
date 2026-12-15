@@ -179,6 +179,46 @@ for (const archivo of ficherosFoto) {
 }
 
 // ---------- música (opcional) ----------
+// Quita los últimos N segundos de un mp3 cortando por tramas (sin recodificar y sin tocar el original).
+function recortarMp3(buf, segundos) {
+  const KBPS = { 1: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], 2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160] };
+  const HZ = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+  let i = 0;
+  if (buf.toString('latin1', 0, 3) === 'ID3') i = 10 + ((buf[6] << 21) | (buf[7] << 14) | (buf[8] << 7) | buf[9]);
+  const tramas = [];
+  while (i + 4 <= buf.length) {
+    const ver = (buf[i + 1] >> 3) & 3, br = buf[i + 2] >> 4, sr = (buf[i + 2] >> 2) & 3;
+    const valida = buf[i] === 0xff && (buf[i + 1] & 0xe0) === 0xe0 && ver !== 1 && ((buf[i + 1] >> 1) & 3) === 1 && br > 0 && br < 15 && sr < 3;
+    if (!valida) { i++; continue; }
+    const v1 = ver === 3, hz = HZ[ver][sr];
+    const tam = Math.floor(((v1 ? 144 : 72) * KBPS[v1 ? 1 : 2][br] * 1000) / hz) + ((buf[i + 2] >> 1) & 1);
+    if (i + tam > buf.length) break;
+    const lado = v1 ? ((buf[i + 3] >> 6) === 3 ? 17 : 32) : ((buf[i + 3] >> 6) === 3 ? 9 : 17);
+    const marca = buf.toString('latin1', i + 4 + lado, i + 8 + lado);
+    const indice = !tramas.length && (marca === 'Xing' || marca === 'Info') ? i + 4 + lado : 0;
+    tramas.push({ ini: i, fin: i + tam, dur: indice ? 0 : (v1 ? 1152 : 576) / hz, indice });
+    i += tam;
+  }
+  const total = tramas.reduce((s, f) => s + f.dur, 0);
+  if (total <= segundos + 5) throw new Error('no puedo recortar tanto esta canción');
+  let t = 0, n = 0, fin = 0;
+  for (const f of tramas) {
+    if (t >= total - segundos) break;
+    t += f.dur; fin = f.fin;
+    if (!f.indice) n++;
+  }
+  const out = Buffer.from(buf.subarray(0, fin));
+  const x = tramas[0]?.indice; // cabecera con la duración: hay que actualizarla
+  if (x) {
+    const flags = out.readUInt32BE(x + 4);
+    let p = x + 8;
+    if (flags & 1) { out.writeUInt32BE(n, p); p += 4; }
+    if (flags & 2) out.writeUInt32BE(fin - tramas[0].ini, p);
+  }
+  console.log(`  canción recortada: ${total.toFixed(1)} s -> ${t.toFixed(1)} s`);
+  return out;
+}
+
 // Una o varias canciones (mp3 en canciones/). Cada una suena desde la sección indicada en "desde"
 // (id de sección: portada, album, carta, razones, juego, memory, vales, yinkana, cierre) hasta la
 // siguiente; la primera sin "desde" suena desde el principio. Se cruzan con un fundido.
@@ -197,6 +237,7 @@ let musica = null;
       if (!idPorCancion[p.archivo]) {
         let buf;
         try { buf = await readFile(join(DIR_CANCIONES, p.archivo)); } catch { buf = await readFile(join(DIR_CONTENIDO, p.archivo)); }
+        if (p.recortarFinal > 0 && extname(p.archivo).toLowerCase() === '.mp3') buf = recortarMp3(buf, p.recortarFinal);
         const id = `m${idAleatorio()}`;
         await guardarMedia(`${id}.bin`, buf);
         idPorCancion[p.archivo] = id;

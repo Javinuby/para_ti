@@ -10,7 +10,8 @@
   --t-papel: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='12' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .3  0 0 0 0 .2  0 0 0 .5 -.12'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
 }
 
-html { background: var(--vino-osc); overflow-x: hidden; }
+/* sin overflow aquí: con él, el body pasa a ser un segundo scroll y en móvil se traga el primer deslizamiento */
+html { background: var(--vino-osc); }
 main { overflow-x: hidden; overflow-x: clip; }
 
 /* ---------- tela del escritorio ---------- */

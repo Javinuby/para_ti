@@ -58,7 +58,7 @@ export function paso(m, ent, dt) {
 
   if (m.caida > 0) {
     m.caida -= dt;
-    if (m.caida <= 0) reaparecer(m);
+    if (m.caida <= 0) { m.caida = 0; reaparecer(m); } // a 0 exacto: si queda en -0.0001, la siguiente caída no se detecta
     return;
   }
 
