@@ -46,17 +46,24 @@ function prota(PR, pose, pelo) {
   rc.path('M11 10 C 8 20, 9 30, 13 35 L 27 35 C 31 30, 32 20, 29 10 Z', relleno(pelo, 3, { strokeWidth: 1.2 }));
   // brazos de atrás y piernas
   miembro(x, 26, 24, P.manos[1][0], P.manos[1][1], piel, 2.6);
-  miembro(x, 18, 35, P.pies[0][0], P.pies[0][1] - 2, piel, 3);
-  miembro(x, 22, 35, P.pies[1][0], P.pies[1][1] - 2, piel, 3);
-  x.fillStyle = '#b4506a';
+  const vaquero = '#35405c';
+  miembro(x, 17.5, 35, P.pies[0][0], P.pies[0][1] - 2, vaquero, 4);
+  miembro(x, 22.5, 35, P.pies[1][0], P.pies[1][1] - 2, vaquero, 4);
+  x.fillStyle = '#8a2f45';
   for (const [fx, fy] of P.pies) { x.beginPath(); x.ellipse(fx + 1, fy - 0.5, 4, 2.4, 0, 0, Math.PI * 2); x.fill(); }
-  // vestido amarillo con cinturón
-  rc.polygon([[15, 22], [25, 22], [31, 37], [9, 37]], relleno('#f6c445', 5, { stroke: '#8a5a12' }));
-  rc.line(15.4, 27, 24.6, 27, trazo(6, { stroke: '#8a2f45', strokeWidth: 2 }));
-  x.fillStyle = 'rgba(255,255,255,.7)';
-  [[14, 33], [20, 34], [26, 32.5]].forEach(([dx, dy]) => { x.beginPath(); x.arc(dx, dy, 1, 0, Math.PI * 2); x.fill(); });
-  // brazo de delante
+  // vaqueros y camiseta azul con la cara de un dragón negro
+  rc.polygon([[13.5, 32], [26.5, 32], [26.5, 38], [13.5, 38]], relleno(vaquero, 4, { roughness: 0.5, strokeWidth: 1.1 }));
+  rc.polygon([[14.5, 21.5], [25.5, 21.5], [27.5, 35], [12.5, 35]], relleno('#3d6db5', 5, { stroke: '#1f3a66', roughness: 0.5 }));
+  x.fillStyle = '#141118';
+  x.beginPath(); x.ellipse(20, 29.6, 5.2, 3.7, 0, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.moveTo(15.6, 28.5); x.lineTo(15.4, 23.2); x.lineTo(18.8, 27); x.closePath(); x.fill();
+  x.beginPath(); x.moveTo(24.4, 28.5); x.lineTo(24.6, 23.2); x.lineTo(21.2, 27); x.closePath(); x.fill();
+  x.fillStyle = '#7ee04f';
+  [17.7, 22.3].forEach((ex) => { x.beginPath(); x.ellipse(ex, 30.1, 1.25, 0.95, 0, 0, Math.PI * 2); x.fill(); });
+  // brazo de delante, con su manga
   miembro(x, 14, 24, P.manos[0][0], P.manos[0][1], piel, 2.6);
+  x.fillStyle = '#3d6db5';
+  x.beginPath(); x.arc(14, 24, 2.7, 0, Math.PI * 2); x.fill();
   // cabeza
   rc.circle(20, 12.5, 17, relleno(piel, 8, { strokeWidth: 1.3 }));
   rc.path('M11.5 12 C 10.5 4, 15 1.2, 20 1.2 C 25.5 1.2, 29.5 4.5, 28.5 12 C 27 8.5, 24 7, 20 7 C 16 7, 13 8.5, 11.5 12 Z', relleno(pelo, 9, { strokeWidth: 1.1 }));

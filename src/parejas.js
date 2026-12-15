@@ -4,15 +4,9 @@ import { CATALOGO } from './dibujos.js';
 import { $, el, estado, t, guardado, mezclar, confeti, reducir, gsap, alEntrar, diferirImg, rng } from './utiles.js';
 
 const EMOJIS = ['💌', '🌹', '📷', '🧸', '☕', '🍂', '⭐', '🎁', '🎈', '🍓'];
-const CINTAS = ['#f6c445', '#f08aa0', '#9db39a', '#8ec5d6'];
 
-// dibujo del sello del dorso (cambia de una carta a otra)
-const SELLOS = [
-  (k) => CATALOGO.corazon({ tam: 34, seed: k + 5, relleno: 'solid', color: '#e4788f' }),
-  (k) => CATALOGO.flor({ tam: 42, tallo: false, seed: k + 2, petalos: 8 }),
-  (k) => CATALOGO.estrella({ tam: 38, seed: k + 3 }),
-  (k) => CATALOGO.corazon({ tam: 34, seed: k + 9, relleno: 'hachure', color: '#8a2f45', borde: '#8a2f45' }),
-];
+// sello del dorso: el mismo en todas las cartas, para que no den pistas ni confundan
+const sello = () => CATALOGO.corazon({ tam: 34, seed: 5, relleno: 'solid', color: '#e4788f' });
 
 // cosas de manualidades que descansan sobre la mesa
 const OBJETOS = [
@@ -61,13 +55,13 @@ export function parejas() {
     $('#memory-mejor').textContent = mejor ? `Récord: ${mejor}` : '';
   };
 
-  function dorso(k) {
+  function dorso() {
     const d = el('span', { class: 'mcarta__dorso' },
-      el('span', { class: 'mcarta__sello', 'aria-hidden': 'true' }, SELLOS[(k + (k >> 2) * 3) % SELLOS.length](k)));
-    d.style.setProperty('--cinta', CINTAS[(k * 3 + (k >> 2)) % CINTAS.length]);
-    d.style.setProperty('--cx', `${28 + ((k * 23) % 44)}%`);
-    d.style.setProperty('--cr', `${((k % 5) - 2) * 3}deg`);
-    d.dataset.tono = String(k % 3);
+      el('span', { class: 'mcarta__sello', 'aria-hidden': 'true' }, sello()));
+    d.style.setProperty('--cinta', '#f08aa0');
+    d.style.setProperty('--cx', '50%');
+    d.style.setProperty('--cr', '-3deg');
+    d.dataset.tono = '0';
     return d;
   }
 
@@ -102,7 +96,7 @@ export function parejas() {
       } else {
         frente.textContent = c.emoji;
       }
-      const b = el('button', { class: 'mcarta', type: 'button', 'aria-label': 'Carta boca abajo' }, dorso(k), frente);
+      const b = el('button', { class: 'mcarta', type: 'button', 'aria-label': 'Carta boca abajo' }, dorso(), frente);
       const caja = el('div', { class: 'mcarta-caja' }, b);
       caja.style.setProperty('--g', `${((r() - 0.5) * 7).toFixed(1)}deg`);
       caja.style.setProperty('--dx', `${((r() - 0.5) * 6).toFixed(1)}px`);

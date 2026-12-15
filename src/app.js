@@ -167,6 +167,63 @@ function carta() {
 // ============================================================
 // VALES
 // ============================================================
+// Dibuja el vale canjeado como imagen, para mandarla por WhatsApp o guardarla.
+async function imagenVale(v, iso) {
+  try { await Promise.all([document.fonts.load('700 90px Caveat'), document.fonts.load('400 40px Lora'), document.fonts.load('400 34px "Special Elite"')]); } catch { /* con la letra por defecto */ }
+  const W = 1080, H = 1080;
+  const c = el('canvas', { width: W, height: H });
+  const x = c.getContext('2d');
+  const lineas = (texto, ancho) => {
+    const out = [''];
+    for (const p of String(texto).split(/\s+/)) {
+      const prueba = out[out.length - 1] ? `${out[out.length - 1]} ${p}` : p;
+      if (out[out.length - 1] && x.measureText(prueba).width > ancho) out.push(p);
+      else out[out.length - 1] = prueba;
+    }
+    return out;
+  };
+  x.fillStyle = '#5b1a2c'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#fffcf2'; x.beginPath(); x.roundRect?.(70, 70, W - 140, H - 140, 28); if (!x.roundRect) x.rect(70, 70, W - 140, H - 140); x.fill();
+  x.strokeStyle = 'rgba(138,47,69,.45)'; x.lineWidth = 4; x.setLineDash([18, 14]); x.strokeRect(108, 108, W - 216, H - 216); x.setLineDash([]);
+  x.textAlign = 'center';
+  x.fillStyle = '#c45b72'; x.font = '400 38px "Special Elite", monospace';
+  x.fillText('V A L E   C A N J E A D O', W / 2, 240);
+  x.font = '700 104px Caveat, cursive';
+  const titulo = lineas(t(v.titulo), W - 300);
+  x.font = 'italic 400 42px Lora, serif';
+  const detalle = v.detalle ? lineas(t(v.detalle), W - 320) : [];
+  let y = 520 - (titulo.length * 100 + detalle.length * 58) / 2;
+  x.fillStyle = '#8a2f45'; x.font = '700 104px Caveat, cursive';
+  for (const l of titulo) { y += 100; x.fillText(l, W / 2, y); }
+  y += 34;
+  x.fillStyle = '#6b5550'; x.font = 'italic 400 42px Lora, serif';
+  for (const l of detalle) { y += 58; x.fillText(l, W / 2, y); }
+  x.fillStyle = '#e4788f'; x.font = '400 60px serif'; x.fillText('♥', W / 2, 840);
+  x.fillStyle = '#8a2f45'; x.font = '400 34px "Special Elite", monospace';
+  x.fillText(fechaLarga(iso), W / 2, 912);
+  const blob = await new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('sin imagen'))), 'image/png'));
+  return new File([blob], 'mi-vale.png', { type: 'image/png' });
+}
+
+async function ofrecerEnvio(v, iso) {
+  let archivo;
+  try { archivo = await imagenVale(v, iso); } catch (e) { console.error(e); aviso('No he podido preparar la imagen'); return; }
+  const url = URL.createObjectURL(archivo);
+  const texto = `Quiero canjear mi vale: «${t(v.titulo)}» ♥`;
+  const enviar = async () => {
+    if (navigator.canShare?.({ files: [archivo] })) {
+      try { await navigator.share({ files: [archivo], text: texto }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+  };
+  abrirCapa('capa--envio', el('div', { class: 'envio' },
+    el('img', { class: 'envio__img', src: url, alt: texto }),
+    el('div', { class: 'envio__botones' },
+      el('button', { class: 'btn', type: 'button', texto: 'Enviármelo por WhatsApp', onclick: enviar }),
+      el('a', { class: 'btn btn--suave', href: url, download: 'mi-vale.png', texto: 'Guardar la imagen' }))),
+  { alCerrar: () => setTimeout(() => URL.revokeObjectURL(url), 500) });
+}
+
 function vales() {
   const V = D.vales;
   const lista = V?.lista || [];
@@ -184,8 +241,9 @@ function vales() {
         v.detalle ? el('p', { class: 'vale__detalle', texto: t(v.detalle) }) : ''),
       el('div', { class: 'vale__talon' }, boton),
       sello);
-    if (canjeados[i]) boton.hidden = true;
+    if (canjeados[i]) boton.textContent = 'Enviar';
     boton.addEventListener('click', async () => {
+      if (canjeados[i]) { ofrecerEnvio(v, canjeados[i]); return; }
       const si = await confirmar({
         titulo: '¿Canjeamos este vale?',
         texto: `«${t(v.titulo)}». Una vez canjeado, ¡no hay marcha atrás!`,
@@ -198,9 +256,9 @@ function vales() {
       guardado.escribir('vales', canjeados);
       sello.querySelector('small').textContent = fechaLarga(iso);
       vale.classList.add('canjeado');
-      boton.hidden = true;
+      boton.textContent = 'Enviar';
       confetiDesde(vale, 60);
-      aviso('¡Canjeado! Enséñamelo y se hace realidad.');
+      setTimeout(() => ofrecerEnvio(v, iso), 900);
     });
     return vale;
   };

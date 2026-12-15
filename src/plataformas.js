@@ -56,6 +56,8 @@ export function plataformas() {
   const joy = { eje: 0, arriba: false };
   let botonSalto = false;
   let enPantalla = false;
+  let girado = false; // en móvil con la rotación bloqueada: giramos nosotros el juego 90º
+  const faltaGirar = () => tactil && enPantalla && !girado && innerHeight > innerWidth;
 
   const encontradas = () => new Set(guardado.leer('razones-doradas', []).filter((j) => j < total));
   const objetivoCamara = () => {
@@ -115,7 +117,7 @@ export function plataformas() {
   const kbd = (texto) => el('kbd', { texto });
   function textoAyuda() {
     ayuda.textContent = tactil
-      ? 'Mueve el joystick para caminar y pulsa “saltar”. Mantén el botón para saltar más alto.'
+      ? 'Se juega en grande y con el móvil en horizontal. Joystick para caminar y botón para saltar.'
       : 'Flechas o A D para moverte · Espacio para saltar (mantenlo para saltar más alto) · Esc para pausar.';
   }
 
@@ -127,12 +129,12 @@ export function plataformas() {
     if (tipo === 'inicio') {
       hijos.push(
         el('p', { class: 'velo__kicker', texto: hecho ? 'Ya llegaste una vez' : 'Minijuego' }),
-        el('h3', { texto: t(J.cartel || `Ayuda a {nombre} a llegar hasta ${firma}`) }),
+        el('h3', { texto: tactil ? 'Amplíalo y juega en horizontal' : t(J.cartel || `Ayuda a {nombre} a llegar hasta ${firma}`) }),
         el('p', { class: 'velo__texto', texto: t(J.intro || `Salta, recoge flores y busca las razones doradas escondidas por el camino: cada una que encuentres caerá dentro del tarro.`) }),
         tactil
           ? el('p', { class: 'velo__teclas' }, 'Joystick para caminar · botón ', el('b', { texto: 'saltar' }))
           : el('p', { class: 'velo__teclas' }, kbd('←'), kbd('→'), ' o ', kbd('A'), kbd('D'), ' moverte · ', kbd('espacio'), ' saltar · ', kbd('Esc'), ' pausa'),
-        el('button', { class: 'btn', type: 'button', texto: hecho ? 'Jugar otra vez' : '¡A jugar!', onclick: empezar }));
+        el('button', { class: 'btn', type: 'button', texto: tactil ? 'Ampliar y jugar' : hecho ? 'Jugar otra vez' : '¡A jugar!', onclick: empezar }));
     } else if (tipo === 'pausa') {
       hijos.push(
         el('h3', { texto: 'En pausa' }),
@@ -164,7 +166,7 @@ export function plataformas() {
     velo.hidden = true;
     marco.classList.add('jugando');
     textoAyuda();
-    if (tactil && !enPantalla && innerWidth > innerHeight) pantallaCompleta(true);
+    if (tactil && !enPantalla) pantallaCompleta(true);
     const r = marco.getBoundingClientRect();
     if (!enPantalla && (r.top < 0 || r.bottom > innerHeight)) marco.scrollIntoView({ behavior: reducir ? 'auto' : 'smooth', block: 'center' });
   }
@@ -180,10 +182,31 @@ export function plataformas() {
     botonSalto = false;
     joy.eje = 0; joy.arriba = false;
   }
+  // aviso de "gira el móvil" (el juego espera en pausa hasta que se ponga en horizontal)
+  const giro = el('div', { class: 'juego__giro', hidden: true },
+    el('span', { class: 'giro__movil', 'aria-hidden': 'true' }),
+    el('h3', { texto: 'Gira el móvil' }),
+    el('p', { texto: 'Se juega mucho mejor en horizontal.' }),
+    el('div', { class: 'giro__botones' },
+      el('button', { class: 'btn', type: 'button', texto: 'No se me gira', onclick: () => { girado = true; orientar(); } }),
+      el('button', { class: 'btn btn--suave', type: 'button', texto: 'Salir', onclick: () => pantallaCompleta(false) })));
+  marco.append(giro);
+  function orientar() {
+    if (!enPantalla || innerWidth > innerHeight) girado = false;
+    marco.classList.toggle('girado', girado);
+    giro.hidden = !faltaGirar() || modo === 'fin';
+    if (!giro.hidden) soltarTodo();
+    requestAnimationFrame(() => { if (ajustar()) dibujar(); });
+  }
+  window.addEventListener('resize', orientar);
+  window.addEventListener('orientationchange', () => setTimeout(orientar, 250));
   function pantallaCompleta(si) {
     enPantalla = si;
+    if (!si && tactil) pausar();
     marco.classList.toggle('en-pantalla', si);
     document.body.classList.toggle('juego-pantalla', si);
+    mostrarMandos();
+    orientar();
     botonPantalla.replaceChildren(iconoPantalla(si));
     botonPantalla.setAttribute('aria-label', si ? 'Salir de pantalla completa' : 'Pantalla completa');
     requestAnimationFrame(() => { ajustar(); dibujar(); });
@@ -222,6 +245,7 @@ export function plataformas() {
     const R = r.width * 0.34;
     let dx = e.clientX - (r.left + r.width / 2);
     let dy = e.clientY - (r.top + r.height / 2);
+    if (girado) [dx, dy] = [dy, -dx]; // el juego está girado 90º respecto a la pantalla
     const d = Math.hypot(dx, dy);
     if (d > R) { dx *= R / d; dy *= R / d; }
     palo.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
@@ -246,20 +270,20 @@ export function plataformas() {
   saltar.addEventListener('pointerdown', (e) => { e.preventDefault(); try { saltar.setPointerCapture(e.pointerId); } catch { /* sin captura */ } botonSalto = true; saltar.classList.add('pulsado'); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => saltar.addEventListener(n, () => { botonSalto = false; saltar.classList.remove('pulsado'); }));
   [base, saltar].forEach((n) => n.addEventListener('contextmenu', (e) => e.preventDefault()));
-  const mostrarMandos = () => { mandos.hidden = !tactil; marco.style.setProperty('--reserva', tactil ? '176px' : '28px'); textoAyuda(); };
+  const mostrarMandos = () => { mandos.hidden = !(tactil && enPantalla); marco.style.setProperty('--reserva', tactil ? '176px' : '28px'); textoAyuda(); };
   marco.addEventListener('touchstart', () => { if (!tactil) { tactil = true; mostrarMandos(); if (modo === 'inicio') mostrarVelo('inicio'); } }, { passive: true });
 
   // ---------- tamaño y dibujos ----------
   function ajustar() {
-    const r = lienzo.getBoundingClientRect();
-    if (r.width < 20) return false;
+    const ancho = lienzo.clientWidth; // ancho real, también cuando el juego está girado
+    if (ancho < 20) return false;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.round(r.width * dpr);
+    const w = Math.round(ancho * dpr);
     const h = Math.round((w * VH) / VW);
     if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
     escala = w / VW;
     const PR = escala <= 1.25 ? 1.25 : escala <= 2 ? 2 : 3;
-    if (PR !== PRact) { PRact = PR; S = crearSprites(PR, { pelo: J.pelo || '#4a2f22' }); }
+    if (PR !== PRact) { PRact = PR; S = crearSprites(PR, { pelo: J.pelo || '#17131a' }); }
     return true;
   }
   const alinear = (x) => Math.round(x * escala) / escala;
@@ -287,6 +311,7 @@ export function plataformas() {
   // ---------- eventos de la física ----------
   const origenPantalla = (x, y) => {
     const r = lienzo.getBoundingClientRect();
+    if (girado) return { x: r.left + (1 - y / VH) * r.width, y: r.top + ((x - cam) / VW) * r.height };
     return { x: r.left + ((x - cam) / VW) * r.width, y: r.top + (y / VH) * r.height };
   };
   function procesar() {
@@ -560,7 +585,7 @@ export function plataformas() {
     const dt = Math.min(0.05, (ahora - ultimo) / 1000);
     ultimo = ahora;
     tiempo += dt;
-    if (modo === 'jugando' && !hayCapa() && !document.hidden) {
+    if (modo === 'jugando' && !hayCapa() && !document.hidden && !faltaGirar()) {
       acum += dt;
       let n = 0;
       const ent = { eje: 0, salto: false };
