@@ -5,6 +5,7 @@
 // - Se intenta arrancar sola al abrir la página; si el navegador no deja (móviles, sobre todo cuando
 //   la página se recarga sin haber tocado nada), arranca con el primer toque. El botón ♪ la pausa
 //   o la reanuda, y ese gesto manda: si la pausa, no vuelve a sonar sola.
+// - Una canción marcada con "enJuego" no va por secciones: suena mientras se juega al plataformas.
 // - Las canciones llegan cifradas y se descifran bajo demanda (solo las que se van a oír).
 import { $, estado, aviso, gsap } from './utiles.js';
 
@@ -14,7 +15,13 @@ const ESPERA = 700; // ms que hay que quedarse en una sección para que cambie l
 export function musica() {
   const M = estado.D?.musica;
   const boton = $('#btn-musica');
-  const pistas = (M?.pistas || []).map((p) => ({ ...p }));
+  const todas = (M?.pistas || []).map((p) => ({ ...p }));
+  const pistas = todas.filter((p) => !p.enJuego);
+  const delJuego = todas.find((p) => p.enJuego);
+  // en iPhone el volumen no se puede cambiar desde la página: ahí se corta en vez de fundir
+  const sonda = new Audio();
+  sonda.volume = 0.5;
+  const sinVolumen = sonda.volume !== 0.5;
   if (!boton || !pistas.length) return;
   boton.hidden = false;
 
@@ -57,17 +64,20 @@ export function musica() {
   let objetivo = indiceActual();
   let reloj = 0;
   let esperandoGesto = false;
+  let jugando = false;
+  const elegida = () => (jugando && delJuego) || pistas[objetivo];
 
   const marcar = (suena) => {
     boton.classList.toggle('sonando', suena);
     boton.setAttribute('aria-pressed', String(suena));
     boton.setAttribute('aria-label', suena ? 'Pausar la música' : 'Poner la música');
-    const titulo = (sonando?.p || pistas[objetivo]).titulo;
+    const titulo = (sonando?.p || elegida()).titulo;
     boton.title = titulo ? `${suena ? 'Pausar' : 'Poner'}: ${titulo}` : '';
   };
 
   const apagar = (a) => {
     gsap.killTweensOf(a);
+    if (sinVolumen) { a.pause(); return; }
     gsap.to(a, { volume: 0, duration: FUNDIDO, ease: 'none', onComplete: () => a.pause() });
   };
 
@@ -95,7 +105,7 @@ export function musica() {
     if (i === objetivo) return;
     objetivo = i;
     clearTimeout(reloj);
-    reloj = setTimeout(() => { if (quiere) poner(pistas[objetivo]); else marcar(false); }, ya ? 0 : ESPERA);
+    reloj = setTimeout(() => { if (quiere) poner(elegida()); else marcar(false); }, ya ? 0 : ESPERA);
   }
 
   // si el navegador no deja arrancar sola, arranca con el primer toque en cualquier parte
@@ -107,7 +117,7 @@ export function musica() {
       if (boton.contains(e.target)) return; // el botón se ocupa solo
       eventos.forEach((n) => window.removeEventListener(n, alGesto, true));
       esperandoGesto = false;
-      if (quiere) poner(pistas[objetivo]);
+      if (quiere) poner(elegida());
     };
     eventos.forEach((n) => window.addEventListener(n, alGesto, true));
   }
@@ -128,12 +138,29 @@ export function musica() {
       marcar(false);
     } else {
       quiere = true;
-      poner(pistas[objetivo]);
+      poner(elegida());
     }
   });
 
+  if (delJuego) {
+    window.addEventListener('juego:musica', (e) => {
+      jugando = e.detail;
+      if (quiere) poner(elegida());
+    });
+    // se va descifrando antes de llegar, para que arranque en el mismo toque de "jugar"
+    const zona = document.getElementById('juego');
+    if (zona && 'IntersectionObserver' in window) {
+      const obs = new IntersectionObserver((es) => {
+        if (!es.some((x) => x.isIntersecting)) return;
+        obs.disconnect();
+        audioDe(delJuego).catch(() => {});
+      }, { rootMargin: '2500px 0px' });
+      obs.observe(zona);
+    }
+  }
+
   marcar(false);
-  poner(pistas[objetivo]);
+  poner(elegida());
 
   if (typeof __DEV__ !== 'undefined' && __DEV__) {
     window.__musica = {

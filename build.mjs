@@ -223,6 +223,7 @@ function recortarMp3(buf, segundos) {
 // (id de sección: portada, album, carta, razones, juego, memory, vales, yinkana, cierre) hasta la
 // siguiente; la primera sin "desde" suena desde el principio. Se cruzan con un fundido.
 //   "musica": { "volumen": 0.6, "pistas": [ { "archivo": "cancion.mp3", "titulo": "Mi canción", "desde": "carta" } ] }
+// Una pista con "enJuego": true suena solo mientras se juega. "recortarFinal": 10 quita los últimos 10 s.
 // (también vale la forma antigua: "musica": { "archivo": "...", "titulo": "..." })
 let musica = null;
 {
@@ -246,6 +247,7 @@ let musica = null;
         id: idPorCancion[p.archivo],
         titulo: p.titulo || '',
         desde: p.desde || '',
+        enJuego: !!p.enJuego,
         tipo: tipos[extname(p.archivo).toLowerCase()] || 'audio/mpeg',
       });
     } catch (e) {

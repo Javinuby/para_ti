@@ -158,7 +158,44 @@ export function plataformas() {
 
   function verTarro() {
     pantallaCompleta(false);
-    $('#razones')?.scrollIntoView({ behavior: reducir ? 'auto' : 'smooth', block: 'center' });
+    anclar($('#frasco') || $('#razones'));
+  }
+  // Al girar el móvil la página cambia de alto y la misma posición de scroll cae en otra sección:
+  // tras salir del juego la sujetamos a su sitio hasta que ella vuelva a tocar.
+  let soltarAncla = null;
+  function anclar(destino) {
+    soltarAncla?.();
+    if (!destino) return;
+    let relojes = [];
+    const ir = () => destino.scrollIntoView({ behavior: 'instant', block: 'center' });
+    const recolocar = () => {
+      relojes.forEach(clearTimeout);
+      requestAnimationFrame(() => { if (soltarAncla === soltar) ir(); });
+      relojes = [120, 350, 700, 1200].map((ms) => setTimeout(ir, ms));
+    };
+    const gestos = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+    function soltar() {
+      relojes.forEach(clearTimeout);
+      window.removeEventListener('resize', recolocar);
+      window.removeEventListener('orientationchange', recolocar);
+      gestos.forEach((n) => window.removeEventListener(n, soltar, true));
+      soltarAncla = null;
+    }
+    soltarAncla = soltar;
+    window.addEventListener('resize', recolocar);
+    window.addEventListener('orientationchange', recolocar);
+    // en el siguiente ciclo, para no soltarla con la misma pulsación que la ha puesto
+    setTimeout(() => { if (soltarAncla === soltar) gestos.forEach((n) => window.addEventListener(n, soltar, { capture: true, passive: true })); });
+    ir();
+    recolocar();
+  }
+  // la banda sonora cambia mientras se juega
+  let sonandoJuego = false;
+  function avisarMusica() {
+    const activo = enPantalla || modo === 'jugando';
+    if (activo === sonandoJuego) return;
+    sonandoJuego = activo;
+    window.dispatchEvent(new CustomEvent('juego:musica', { detail: activo }));
   }
   function empezar() {
     if (mundo.fin) nuevoMundo();
@@ -167,6 +204,7 @@ export function plataformas() {
     marco.classList.add('jugando');
     textoAyuda();
     if (tactil && !enPantalla) pantallaCompleta(true);
+    avisarMusica();
     const r = marco.getBoundingClientRect();
     if (!enPantalla && (r.top < 0 || r.bottom > innerHeight)) marco.scrollIntoView({ behavior: reducir ? 'auto' : 'smooth', block: 'center' });
   }
@@ -176,6 +214,7 @@ export function plataformas() {
     marco.classList.remove('jugando');
     soltarTodo();
     mostrarVelo('pausa');
+    avisarMusica();
   }
   function soltarTodo() {
     teclas.izq = teclas.der = teclas.salto = false;
@@ -201,15 +240,19 @@ export function plataformas() {
   window.addEventListener('resize', orientar);
   window.addEventListener('orientationchange', () => setTimeout(orientar, 250));
   function pantallaCompleta(si) {
+    const salia = enPantalla && !si;
     enPantalla = si;
+    if (si) soltarAncla?.();
     if (!si && tactil) pausar();
     marco.classList.toggle('en-pantalla', si);
     document.body.classList.toggle('juego-pantalla', si);
     mostrarMandos();
     orientar();
+    avisarMusica();
     botonPantalla.replaceChildren(iconoPantalla(si));
     botonPantalla.setAttribute('aria-label', si ? 'Salir de pantalla completa' : 'Pantalla completa');
     requestAnimationFrame(() => { ajustar(); dibujar(); });
+    if (salia) anclar(marco);
   }
   botonPantalla.addEventListener('click', () => pantallaCompleta(!enPantalla));
 
@@ -335,6 +378,7 @@ export function plataformas() {
   }
   function llegada() {
     modo = 'fin';
+    avisarMusica();
     marco.classList.remove('jugando');
     soltarTodo();
     guardado.escribir('juego-fin', true);
