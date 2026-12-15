@@ -1,0 +1,10 @@
+# --- SECRETO: nunca subir esto a GitHub (el repo de GitHub Pages gratis es público) ---
+# Aquí viven los textos y fotos SIN cifrar y la fecha que abre el candado.
+contenido/
+fotos/
+canciones/
+
+# --- Otros ---
+node_modules/
+.claude/
+*.log
