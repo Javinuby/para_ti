@@ -53,7 +53,7 @@ export function plataformas() {
   let particulas = [];
   let flotantes = [];
   const teclas = { izq: false, der: false, salto: false };
-  const joy = { eje: 0 };
+  const joy = { eje: 0, arriba: false };
   let botonSalto = false;
   let enPantalla = false;
   let girado = false; // en móvil con la rotación bloqueada: giramos nosotros el juego 90º
@@ -219,7 +219,7 @@ export function plataformas() {
   function soltarTodo() {
     teclas.izq = teclas.der = teclas.salto = false;
     botonSalto = false;
-    joy.eje = 0;
+    joy.eje = 0; joy.arriba = false;
   }
   // aviso de "gira el móvil" (el juego espera en pausa hasta que se ponga en horizontal)
   const giro = el('div', { class: 'juego__giro', hidden: true },
@@ -294,10 +294,11 @@ export function plataformas() {
     palo.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
     const nx = dx / R;
     joy.eje = Math.abs(nx) < 0.2 ? 0 : Math.sign(nx) * Math.min(1, (Math.abs(nx) - 0.2) / 0.55);
+    joy.arriba = dy / R < -0.78;
   }
   function soltarPalo() {
     idJoy = null;
-    joy.eje = 0;
+    joy.eje = 0; joy.arriba = false;
     palo.style.transform = '';
   }
   base.addEventListener('pointerdown', (e) => {
@@ -634,7 +635,7 @@ export function plataformas() {
       const ent = { eje: 0, salto: false };
       while (acum >= PASO && n < 4 && !hayCapa()) {
         ent.eje = (teclas.der ? 1 : 0) - (teclas.izq ? 1 : 0) || joy.eje;
-        ent.salto = teclas.salto || botonSalto;
+        ent.salto = teclas.salto || botonSalto || joy.arriba;
         paso(mundo, ent, PASO);
         acum -= PASO;
         n += 1;

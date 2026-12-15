@@ -3,8 +3,6 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
-// por defecto gsap va a cámara lenta si hay tirones, y lo que aparece con un fundido se queda invisible
-gsap.ticker.lagSmoothing(0);
 export { gsap, ScrollTrigger };
 // solo en la versión de depuración: permite acelerar las animaciones al probar
 if (typeof __DEV__ !== 'undefined' && __DEV__) { window.__gsap = gsap; window.__ST = ScrollTrigger; }
