@@ -441,7 +441,8 @@ body.bloqueado::before { background: var(--t-hilos), var(--t-lino), radial-gradi
 .boton-salto.pulsado { transform: translateY(5px); box-shadow: 0 1px 0 #a8740a, var(--sombra-s); }
 
 /* pantalla completa (sin depender de la API del navegador: así funciona también en iPhone) */
-body.juego-pantalla { overflow: hidden; }
+/* la página tiene que seguir siendo deslizable por debajo: si se bloquea, Safari saca sus barras */
+body.juego-pantalla, body.juego-pantalla.con-capa { overflow-y: auto; }
 body.juego-pantalla #juego { z-index: 90; }
 .juego__marco.en-pantalla {
   position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .2rem;
